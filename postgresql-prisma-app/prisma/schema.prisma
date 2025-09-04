@@ -1,0 +1,456 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  title           String
+  bodyHtml        String?  @map("body_html")
+  vendor          String?
+  productType     String?  @map("product_type")
+  tags            String[]
+  status          Status   @default(DRAFT)
+  publishedAt     DateTime? @map("published_at")
+  templateSuffix  String?  @map("template_suffix")
+  isGiftCard      Boolean  @default(false) @map("is_gift_card")
+
+  // SEO & Marketing
+  seoTitle        String?  @map("seo_title")
+  seoDescription  String?  @map("seo_description")
+  searchKeywords  String[] @map("search_keywords")
+
+  // Organization
+  categoryId      String?  @map("category_id")
+  brandId         String?  @map("brand_id")
+  supplierId      String?  @map("supplier_id")
+
+  // Pricing (moved to variants in real implementation)
+  basePrice       Decimal? @map("base_price")
+  compareAtPrice  Decimal? @map("compare_at_price")
+  costPrice       Decimal? @map("cost_price")
+  profitMargin    Decimal? @map("profit_margin")
+
+  // Physical Properties
+  weightUnit      WeightUnit @default(G) @map("weight_unit")
+  dimensionUnit   DimensionUnit @default(CM) @map("dimension_unit")
+
+  // Compliance & Safety
+  ageGroup        AgeGroup? @map("age_group")
+  gender          Gender?
+  materialComposition String? @map("material_composition")
+  careInstructions String? @map("care_instructions")
+  safetyWarnings  String? @map("safety_warnings")
+  certifications  String[]
+
+  // Sustainability
+  carbonFootprint Decimal? @map("carbon_footprint")
+  recyclable      Boolean  @default(false)
+  biodegradable   Boolean  @default(false)
+  packagingType   String?  @map("packaging_type")
+
+  // Advanced Features
+  isCustomizable  Boolean  @default(false) @map("is_customizable")
+  customizationOptions Json? @map("customization_options")
+  isSubscriptionEligible Boolean @default(false) @map("is_subscription_eligible")
+  subscriptionIntervals String[] @map("subscription_intervals")
+
+  // Analytics
+  viewCount       Int      @default(0) @map("view_count")
+  favoriteCount   Int      @default(0) @map("favorite_count")
+  conversionRate  Decimal? @map("conversion_rate")
+
+  // Audit Trail
+  createdAt       DateTime @default(now()) @map("created_at")
+  createdBy       String?  @map("created_by")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  updatedBy       String?  @map("updated_by")
+  deletedAt       DateTime? @map("deleted_at")
+  deletedBy       String?  @map("deleted_by")
+
+  // Relations
+  variants        ProductVariant[]
+  media           ProductMedia[]
+  collections     ProductCollection[]
+  reviews         ProductReview[]
+  attributes      ProductAttribute[]
+  relationsFrom   ProductRelation[] @relation("ProductRelationFrom")
+  relationsTo     ProductRelation[] @relation("ProductRelationTo")
+  bundlesMain     ProductBundle[] @relation("BundleMain")
+  bundlesComponent ProductBundle[] @relation("BundleComponent")
+
+  @@map("products")
+}
+
+model ProductVariant {
+  id                  String   @id @default(uuid())
+  productId           String   @map("product_id")
+  sku                 String?  @unique
+  barcode             String?
+  variantTitle        String?  @map("variant_title")
+
+  // Options
+  option1Name         String?  @map("option1_name")
+  option1Value        String?  @map("option1_value")
+  option2Name         String?  @map("option2_name")
+  option2Value        String?  @map("option2_value")
+  option3Name         String?  @map("option3_name")
+  option3Value        String?  @map("option3_value")
+
+  // Pricing
+  price               Decimal
+  compareAtPrice      Decimal? @map("compare_at_price")
+  costPerItem         Decimal? @map("cost_per_item")
+  profitMargin        Decimal? @map("profit_margin")
+
+  // Inventory
+  inventoryQuantity   Int      @default(0) @map("inventory_quantity")
+  inventoryPolicy     InventoryPolicy @default(DENY) @map("inventory_policy")
+  inventoryTracked    Boolean  @default(true) @map("inventory_tracked")
+  lowStockThreshold   Int      @default(10) @map("low_stock_threshold")
+
+  // Physical Properties
+  weight              Decimal?
+  length              Decimal?
+  width               Decimal?
+  height              Decimal?
+  volume              Decimal?
+
+  // Tax & Fulfillment
+  taxable             Boolean  @default(true)
+  taxCode             String?  @map("tax_code")
+  fulfillmentService  String   @default("manual") @map("fulfillment_service")
+  requiresShipping    Boolean  @default(true) @map("requires_shipping")
+
+  // Availability
+  available           Boolean  @default(true)
+  availableDate       DateTime? @map("available_date")
+  discontinueDate     DateTime? @map("discontinue_date")
+
+  // Multi-location Inventory
+  inventoryLocations  Json?    @map("inventory_locations")
+
+  // Advanced Features
+  isDefault           Boolean  @default(false) @map("is_default")
+  sortOrder           Int      @default(0) @map("sort_order")
+  variantImageId      String?  @map("variant_image_id")
+
+  // Audit Trail
+  createdAt           DateTime @default(now()) @map("created_at")
+  createdBy           String?  @map("created_by")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  updatedBy           String?  @map("updated_by")
+  deletedAt           DateTime? @map("deleted_at")
+  deletedBy           String?  @map("deleted_by")
+
+  // Relations
+  product             Product  @relation(fields: [productId], references: [id])
+  media               ProductMedia[]
+  reviews             ProductReview[]
+  attributes          ProductAttribute[]
+  inventoryHistory    InventoryHistory[]
+  bundles             ProductBundle[] @relation("BundleVariant")
+
+  @@map("product_variants")
+}
+
+model ProductMedia {
+  id           String    @id @default(uuid())
+  productId    String    @map("product_id")
+  variantId    String?   @map("variant_id")
+
+  // Media Details
+  mediaType    MediaType @default(IMAGE) @map("media_type")
+  sourceUrl    String    @map("source_url")
+  altText      String?   @map("alt_text")
+  title        String?
+
+  // Image Specific
+  width        Int?
+  height       Int?
+  fileSize     Int?      @map("file_size")
+  format       String?
+
+  // Video Specific
+  duration     Int?
+  thumbnailUrl String?   @map("thumbnail_url")
+
+  // Organization
+  position     Int       @default(0)
+  isFeatured   Boolean   @default(false) @map("is_featured")
+
+  // SEO
+  caption      String?
+  metadata     Json?
+
+  // Audit Trail
+  createdAt    DateTime  @default(now()) @map("created_at")
+  createdBy    String?   @map("created_by")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  updatedBy    String?   @map("updated_by")
+  deletedAt    DateTime? @map("deleted_at")
+  deletedBy    String?   @map("deleted_by")
+
+  // Relations
+  product      Product   @relation(fields: [productId], references: [id])
+  variant      ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@map("product_media")
+}
+
+model ProductCollection {
+  id                    String   @id @default(uuid())
+  productId             String   @map("product_id")
+  collectionId          String   @map("collection_id")
+  position              Int      @default(0)
+  featuredInCollection  Boolean  @default(false) @map("featured_in_collection")
+
+  // Audit Trail
+  createdAt             DateTime @default(now()) @map("created_at")
+  createdBy             String?  @map("created_by")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+  updatedBy             String?  @map("updated_by")
+  deletedAt             DateTime? @map("deleted_at")
+  deletedBy             String?  @map("deleted_by")
+
+  // Relations
+  product               Product  @relation(fields: [productId], references: [id])
+
+  @@map("product_collections")
+}
+
+model ProductReview {
+  id              String      @id @default(uuid())
+  productId       String      @map("product_id")
+  variantId       String?     @map("variant_id")
+  userId          String      @map("user_id")
+
+  // Review Content
+  rating          Int
+  title           String?
+  content         String?
+
+  // Media
+  reviewImages    String[]    @map("review_images")
+  reviewVideos    String[]    @map("review_videos")
+
+  // Verification
+  verifiedPurchase Boolean    @default(false) @map("verified_purchase")
+
+  // Moderation
+  status          ReviewStatus @default(PENDING)
+  moderationNotes String?     @map("moderation_notes")
+
+  // Helpfulness
+  helpfulCount    Int         @default(0) @map("helpful_count")
+  unhelpfulCount  Int         @default(0) @map("unhelpful_count")
+
+  // Audit Trail
+  createdAt       DateTime    @default(now()) @map("created_at")
+  createdBy       String?     @map("created_by")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  updatedBy       String?     @map("updated_by")
+  deletedAt       DateTime?   @map("deleted_at")
+  deletedBy       String?     @map("deleted_by")
+
+  // Relations
+  product         Product     @relation(fields: [productId], references: [id])
+  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@map("product_reviews")
+}
+
+model ProductAttribute {
+  id             String    @id @default(uuid())
+  productId      String    @map("product_id")
+  variantId      String?   @map("variant_id")
+
+  // Custom Attribute Structure
+  namespace      String
+  attributeKey   String    @map("attribute_key")
+  value          String?
+  valueType      ValueType @default(STRING) @map("value_type")
+
+  // Organization
+  description    String?
+  isPublic       Boolean   @default(false) @map("is_public")
+
+  // Audit Trail
+  createdAt      DateTime  @default(now()) @map("created_at")
+  createdBy      String?   @map("created_by")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  updatedBy      String?   @map("updated_by")
+  deletedAt      DateTime? @map("deleted_at")
+  deletedBy      String?   @map("deleted_by")
+
+  // Relations
+  product        Product   @relation(fields: [productId], references: [id])
+  variant        ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@unique([productId, variantId, namespace, attributeKey])
+  @@map("product_attributes")
+}
+
+model ProductRelation {
+  id                String       @id @default(uuid())
+  productId         String       @map("product_id")
+  relatedProductId  String       @map("related_product_id")
+  relationType      RelationType @map("relation_type")
+  strength          Decimal      @default(1.00)
+  isBidirectional   Boolean      @default(false) @map("is_bidirectional")
+
+  // Audit Trail
+  createdAt         DateTime     @default(now()) @map("created_at")
+  createdBy         String?      @map("created_by")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  updatedBy         String?      @map("updated_by")
+  deletedAt         DateTime?    @map("deleted_at")
+  deletedBy         String?      @map("deleted_by")
+
+  // Relations
+  product           Product      @relation("ProductRelationFrom", fields: [productId], references: [id])
+  relatedProduct    Product      @relation("ProductRelationTo", fields: [relatedProductId], references: [id])
+
+  @@map("product_relations")
+}
+
+model ProductBundle {
+  id                  String    @id @default(uuid())
+  bundleProductId     String    @map("bundle_product_id")
+  componentProductId  String    @map("component_product_id")
+  componentVariantId  String?   @map("component_variant_id")
+  quantity            Int       @default(1)
+  discountPercentage  Decimal   @default(0.00) @map("discount_percentage")
+  isRequired          Boolean   @default(true) @map("is_required")
+  sortOrder           Int       @default(0) @map("sort_order")
+
+  // Audit Trail
+  createdAt           DateTime  @default(now()) @map("created_at")
+  createdBy           String?   @map("created_by")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  updatedBy           String?   @map("updated_by")
+  deletedAt           DateTime? @map("deleted_at")
+  deletedBy           String?   @map("deleted_by")
+
+  // Relations
+  bundleProduct       Product   @relation("BundleMain", fields: [bundleProductId], references: [id])
+  componentProduct    Product   @relation("BundleComponent", fields: [componentProductId], references: [id])
+  componentVariant    ProductVariant? @relation("BundleVariant", fields: [componentVariantId], references: [id])
+
+  @@map("product_bundles")
+}
+
+model InventoryHistory {
+  id             String        @id @default(uuid())
+  variantId      String        @map("variant_id")
+  locationId     String?       @map("location_id")
+
+  // Change Details
+  changeType     ChangeType    @map("change_type")
+  quantityChange Int           @map("quantity_change")
+  quantityBefore Int           @map("quantity_before")
+  quantityAfter  Int           @map("quantity_after")
+
+  // Context
+  reason         String?
+  referenceId    String?       @map("reference_id")
+  referenceType  String?       @map("reference_type")
+
+  // User & Timestamps
+  userId         String?       @map("user_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  // Relations
+  variant        ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@map("inventory_history")
+}
+
+// Enums
+enum Status {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+enum WeightUnit {
+  KG @map("kg")
+  G  @map("g")
+  LB @map("lb")
+  OZ @map("oz")
+}
+
+enum DimensionUnit {
+  CM @map("cm")
+  MM @map("mm")
+  IN @map("in")
+  FT @map("ft")
+}
+
+enum AgeGroup {
+  NEWBORN @map("newborn")
+  INFANT  @map("infant")
+  TODDLER @map("toddler")
+  KIDS    @map("kids")
+  ADULT   @map("adult")
+}
+
+enum Gender {
+  UNISEX @map("unisex")
+  MEN    @map("men")
+  WOMEN  @map("women")
+  BOYS   @map("boys")
+  GIRLS  @map("girls")
+}
+
+enum InventoryPolicy {
+  DENY     @map("deny")
+  CONTINUE @map("continue")
+}
+
+enum MediaType {
+  IMAGE    @map("image")
+  VIDEO    @map("video")
+  MODEL_3D @map("3d_model")
+  AUDIO    @map("audio")
+}
+
+enum ReviewStatus {
+  PENDING  @map("pending")
+  APPROVED @map("approved")
+  REJECTED @map("rejected")
+}
+
+enum ValueType {
+  STRING  @map("string")
+  INTEGER @map("integer")
+  DECIMAL @map("decimal")
+  BOOLEAN @map("boolean")
+  DATE    @map("date")
+  JSON    @map("json")
+  URL     @map("url")
+}
+
+enum RelationType {
+  CROSS_SELL       @map("cross_sell")
+  UP_SELL          @map("up_sell")
+  BUNDLE           @map("bundle")
+  ALTERNATIVE      @map("alternative")
+  ACCESSORY        @map("accessory")
+  REPLACEMENT_PART @map("replacement_part")
+}
+
+enum ChangeType {
+  ADJUSTMENT @map("adjustment")
+  SALE       @map("sale")
+  RETURN     @map("return")
+  TRANSFER   @map("transfer")
+  DAMAGED    @map("damaged")
+  FOUND      @map("found")
+  RESTOCK    @map("restock")
+}
